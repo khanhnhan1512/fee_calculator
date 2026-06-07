@@ -1,74 +1,55 @@
-import { supabase } from '../lib/supabase'
+const STORAGE_KEY = 'fee_tiers'
 
-const TABLE = 'fee_tiers'
+const DEFAULT_TIERS = [
+  { id: '1', revenueUpperBound: 1000000,  fee: 3900 },
+  { id: '2', revenueUpperBound: 2000000,  fee: 4500 },
+  { id: '3', revenueUpperBound: 3000000,  fee: 4900 },
+  { id: '4', revenueUpperBound: 5000000,  fee: 5500 },
+  { id: '5', revenueUpperBound: 7000000,  fee: 5900 },
+  { id: '6', revenueUpperBound: 10000000, fee: 6000 },
+  { id: '7', revenueUpperBound: 15000000, fee: 6500 },
+]
 
-// Map DB row → JS object (snake_case → camelCase)
-const toTier = row => ({
-  id:                 row.id,
-  revenueUpperBound:  row.revenue_upper_bound,
-  fee:                row.fee,
-})
+function readStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function writeStorage(tiers) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tiers))
+}
 
 export async function fetchTiers() {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('*')
-    .order('revenue_upper_bound', { ascending: true })
-
-  if (error) throw error
-  return data.map(toTier)
+  const tiers = readStorage() ?? []
+  return [...tiers].sort((a, b) => a.revenueUpperBound - b.revenueUpperBound)
 }
 
 export async function addTier({ revenueUpperBound, fee }) {
-  const { error } = await supabase
-    .from(TABLE)
-    .insert({ revenue_upper_bound: revenueUpperBound, fee })
-
-  if (error) throw error
+  const tiers = readStorage() ?? []
+  tiers.push({ id: crypto.randomUUID(), revenueUpperBound, fee })
+  writeStorage(tiers)
 }
 
 export async function updateTier(id, { revenueUpperBound, fee }) {
-  const { error } = await supabase
-    .from(TABLE)
-    .update({ revenue_upper_bound: revenueUpperBound, fee })
-    .eq('id', id)
-
-  if (error) throw error
+  const tiers = readStorage() ?? []
+  const idx = tiers.findIndex(t => t.id === id)
+  if (idx !== -1) {
+    tiers[idx] = { ...tiers[idx], revenueUpperBound, fee }
+    writeStorage(tiers)
+  }
 }
 
 export async function deleteTier(id) {
-  const { error } = await supabase
-    .from(TABLE)
-    .delete()
-    .eq('id', id)
-
-  if (error) throw error
+  const tiers = readStorage() ?? []
+  writeStorage(tiers.filter(t => t.id !== id))
 }
 
-const DEFAULT_TIERS = [
-  { revenue_upper_bound: 1000000,  fee: 3900 },
-  { revenue_upper_bound: 2000000,  fee: 4500 },
-  { revenue_upper_bound: 3000000,  fee: 4900 },
-  { revenue_upper_bound: 5000000,  fee: 5500 },
-  { revenue_upper_bound: 7000000,  fee: 5900 },
-  { revenue_upper_bound: 10000000, fee: 6000 },
-  { revenue_upper_bound: 15000000, fee: 6500 },
-]
-
 export async function seedIfEmpty() {
-  // Check with limit 1 — minimal read cost
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('id')
-    .limit(1)
-
-  if (error) throw error
-
-  if (!data || data.length === 0) {
-    const { error: insertError } = await supabase
-      .from(TABLE)
-      .insert(DEFAULT_TIERS)
-
-    if (insertError) throw insertError
+  if (readStorage() === null) {
+    writeStorage(DEFAULT_TIERS)
   }
 }

@@ -41,7 +41,7 @@ export default function App() {
         setTiers(data)
       } catch (err) {
         console.error('Failed to load tiers:', err)
-        setError('Failed to connect to database. Check your Firebase configuration.')
+        setError('Failed to load tiers from local storage.')
       } finally {
         setLoading(false)
       }
@@ -68,7 +68,7 @@ export default function App() {
       setResult(fee)
     } catch (err) {
       console.error('Calculation failed:', err)
-      alert('Failed to fetch tiers. Check your internet connection.')
+      alert('Failed to read tiers. Please refresh the page.')
     } finally {
       setCalculating(false)
     }
@@ -221,7 +221,7 @@ export default function App() {
                 style={{ borderColor: '#05B4C9', borderTopColor: 'transparent' }}
               />
               <span className="text-sm" style={{ color: '#666' }}>
-                Loading tiers from database...
+                Loading tiers...
               </span>
             </div>
           ) : (
@@ -240,7 +240,7 @@ export default function App() {
 
         {/* Footer note */}
         <p className="text-xs mt-8 text-center" style={{ color: '#aaaaaa' }}>
-          All data is stored in Firebase Firestore and persists between sessions.
+          All data is stored in your browser and persists between sessions.
         </p>
       </div>
     </div>
