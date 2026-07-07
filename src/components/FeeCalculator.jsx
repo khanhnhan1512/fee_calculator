@@ -1,4 +1,11 @@
 export default function FeeCalculator({ revenue, onRevenueChange, result, onCalculate, calculating }) {
+  const displayValue = revenue ? Number(revenue).toLocaleString('en-US') : ''
+
+  function handleChange(e) {
+    const raw = e.target.value.replace(/[^0-9]/g, '')
+    onRevenueChange(raw)
+  }
+
   return (
     <div className="mb-2">
       <h2 className="text-2xl font-bold mb-5" style={{ color: '#05B4C9' }}>
@@ -9,11 +16,11 @@ export default function FeeCalculator({ revenue, onRevenueChange, result, onCalc
         Company Revenue
       </label>
       <input
-        type="number"
-        value={revenue}
-        onChange={e => onRevenueChange(e.target.value)}
+        type="text"
+        inputMode="numeric"
+        value={displayValue}
+        onChange={handleChange}
         placeholder="Enter company revenue..."
-        min="0"
         className="w-full rounded-lg px-4 py-3 mb-4 outline-none transition-all"
         style={{
           background: 'rgba(255,255,255,0.65)',
