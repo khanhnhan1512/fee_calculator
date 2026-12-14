@@ -6,6 +6,10 @@ import AddTierForm from './components/AddTierForm'
 import { fetchTiers, addTier, updateTier, deleteTier, seedIfEmpty } from './services/feeTierService'
 import './index.css'
 
+// Fee tiers are locked: users cannot add, edit or delete tiers.
+// Set to false to re-enable tier management.
+const TIERS_READ_ONLY = true
+
 // Pure calculation function — no side effects
 function calculateFee(tiers, revenue, isSaaS) {
   if (!tiers || tiers.length === 0) return null
@@ -75,6 +79,7 @@ export default function App() {
   }
 
   async function handleAddTier(newTier) {
+    if (TIERS_READ_ONLY) return
     try {
       await addTier(newTier)
       setTiers(await fetchTiers())
@@ -85,6 +90,7 @@ export default function App() {
   }
 
   async function handleSaveTier(id, changes) {
+    if (TIERS_READ_ONLY) return
     try {
       await updateTier(id, changes)
       setEditingId(null)
@@ -96,6 +102,7 @@ export default function App() {
   }
 
   async function handleDeleteTier(id) {
+    if (TIERS_READ_ONLY) return
     try {
       await deleteTier(id)
       setTiers(await fetchTiers())
@@ -232,8 +239,9 @@ export default function App() {
                 onEdit={setEditingId}
                 onSave={handleSaveTier}
                 onDelete={handleDeleteTier}
+                readOnly={TIERS_READ_ONLY}
               />
-              <AddTierForm onAdd={handleAddTier} />
+              {!TIERS_READ_ONLY && <AddTierForm onAdd={handleAddTier} />}
             </>
           )}
         </div>
